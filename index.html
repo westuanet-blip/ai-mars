@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Mars — Video AI Studio</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    background: #080808;
+    color: #ddd;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  ::-webkit-scrollbar { width: 3px; background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 2px; }
+  ::-webkit-scrollbar-thumb:hover { background: #e81c1c; }
+
+  /* ── KEYFRAMES ── */
+  @keyframes tdot    { 0%,80%,100%{transform:scale(.6);opacity:.4} 40%{transform:scale(1);opacity:1} }
+  @keyframes glow    { 0%,100%{box-shadow:0 0 0 0 rgba(232,28,28,0)} 50%{box-shadow:0 0 0 6px rgba(232,28,28,.12)} }
+  @keyframes scan    { 0%{transform:translateY(-100%)} 100%{transform:translateY(800%)} }
+  @keyframes fadeIn  { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+
+  /* ── HEADER ── */
+  #header {
+    background: #0a0a0a;
+    border-bottom: 1px solid #181818;
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    min-height: 54px;
+    flex-shrink: 0;
+    gap: 14px;
+  }
+  #logo-wrap { display:flex; align-items:center; gap:14px; flex:1; }
+  #logo-ai {
+    background: #e81c1c; color: #fff;
+    font-family: 'Arial Black', Impact, sans-serif;
+    font-size: 20px; font-weight: 900; letter-spacing: -.03em;
+    padding: 4px 10px; line-height: 1; user-select: none;
+    clip-path: polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px));
+    position: relative; overflow: hidden;
+  }
+  #logo-ai::after {
+    content:''; position:absolute; left:0; right:0; height:1px;
+    background:rgba(232,28,28,.5); animation:scan 3s linear infinite;
+  }
+  #logo-mars { font-family:'Arial Black',Impact,sans-serif; font-size:18px; font-weight:900; color:#fff; letter-spacing:.05em; line-height:1; }
+  #logo-sub  { font-size:9px; color:#444; font-family:monospace; letter-spacing:.12em; margin-top:1px; }
+  #logo-div  { width:1px; height:28px; background:#1e1e1e; }
+  #logo-desc { color:#333; font-size:9.5px; font-family:monospace; line-height:1.7; }
+
+  #header-right { display:flex; align-items:center; gap:8px; }
+  #btn-genpanel {
+    padding:6px 14px; font-size:10.5px; cursor:pointer;
+    font-family:monospace; letter-spacing:.06em;
+    background:transparent; border:1px solid #222; color:#555;
+    border-radius:6px; transition:all .15s;
+  }
+  #btn-genpanel.active { background:rgba(232,28,28,.12); border-color:rgba(232,28,28,.4); color:#e81c1c; }
+  #status-dot {
+    display:flex; align-items:center; gap:5px; padding:5px 10px;
+    border-radius:20px; border:1px solid rgba(232,28,28,.2);
+    background:rgba(232,28,28,.05); font-size:9.5px; font-family:monospace;
+    letter-spacing:.05em; color:#e81c1c; transition:all .3s;
+  }
+  #status-dot.on { border-color:rgba(74,222,128,.2); background:rgba(74,222,128,.05); color:#4ade80; }
+  #status-dot span.dot {
+    width:5px; height:5px; border-radius:50%;
+    background:#e81c1c; box-shadow:0 0 6px #e81c1c; transition:all .3s;
+  }
+  #status-dot.on span.dot { background:#4ade80; box-shadow:0 0 6px #4ade80; }
+
+  /* ── API BAR ── */
+  #apibar {
+    display:flex; align-items:center; gap:6px;
+    padding:8px 14px; background:#080808; border-bottom:1px solid #181818;
+    flex-shrink:0;
+  }
+  #apibar label { color:#333; font-size:10px; font-family:monospace; flex-shrink:0; }
+  #apibar input {
+    flex:1; background:#0e0e0e; border:1px solid #1e1e1e; color:#888;
+    padding:5px 9px; font-size:11px; font-family:monospace;
+    border-radius:6px; outline:none; transition:border-color .2s;
+  }
+  #apibar input:focus { border-color:rgba(232,28,28,.3); }
+  #apibar input.saved { border-color:rgba(74,222,128,.3); }
+  .sm-btn {
+    background:transparent; border:1px solid #222; color:#555;
+    padding:4px 9px; cursor:pointer; font-size:10px; font-family:monospace;
+    border-radius:5px; white-space:nowrap; transition:all .12s;
+  }
+  .sm-btn:hover { border-color:#444; color:#999; }
+  #btn-save { background:rgba(232,28,28,.1); color:#e81c1c; border-color:rgba(232,28,28,.25); }
+  #btn-save:hover { background:rgba(232,28,28,.2); }
+  #apibar a { color:#333; font-size:9.5px; font-family:monospace; text-decoration:none; flex-shrink:0; }
+  #apibar a:hover { color:#e81c1c; }
+
+  /* ── MESSAGES ── */
+  #messages {
+    flex:1; overflow-y:auto; padding:20px 16px;
+    display:flex; flex-direction:column; gap:0;
+  }
+
+  .msg-row {
+    display:flex; gap:10px; margin-bottom:18px;
+    align-items:flex-start; animation:fadeIn .25s ease;
+  }
+  .msg-row.user { flex-direction:row-reverse; }
+
+  .msg-avatar {
+    width:30px; height:30px; border-radius:50%; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    font-size:12px; font-weight:700; font-family:monospace;
+  }
+  .msg-avatar.ai   { background:#e81c1c; color:#fff; box-shadow:0 0 12px rgba(232,28,28,.35); animation:glow 3s ease infinite; }
+  .msg-avatar.user { background:#1e1e1e; color:#666; border:1px solid #2a2a2a; }
+
+  .msg-body { max-width:78%; display:flex; flex-direction:column; }
+  .msg-row.user .msg-body { align-items:flex-end; }
+
+  .msg-label { font-size:10px; color:#444; font-family:monospace; margin-bottom:4px; letter-spacing:.06em; }
+
+  .msg-bubble {
+    padding:12px 16px; font-size:13.5px; line-height:1.75;
+    white-space:pre-wrap; word-break:break-word;
+  }
+  .msg-bubble.ai {
+    background:#111; border:1px solid #1e1e1e; border-left:2px solid #e81c1c;
+    border-radius:4px 16px 16px 16px; color:#ddd;
+  }
+  .msg-bubble.user {
+    background:#181818; border:1px solid #2a2a2a;
+    border-radius:16px 4px 16px 16px; color:#aaa;
+  }
+
+  .btn-generate-this {
+    margin-top:8px; padding:7px 16px;
+    background:#e81c1c; border:none; border-radius:6px;
+    color:#fff; font-size:11.5px; font-weight:700; cursor:pointer;
+    font-family:monospace; letter-spacing:.06em;
+    box-shadow:0 2px 12px rgba(232,28,28,.3); transition:all .15s;
+  }
+  .btn-generate-this:hover { background:#c01010; box-shadow:0 4px 20px rgba(232,28,28,.45); }
+
+  /* status */
+  .gen-status { margin-top:10px; }
+  .gen-status.processing {
+    padding:10px 14px; background:rgba(232,28,28,.05);
+    border:1px solid rgba(232,28,28,.15); border-radius:8px;
+    display:flex; align-items:center; gap:8px;
+    font-size:12px; color:#888; font-family:monospace;
+  }
+  .gen-status.processing .dot {
+    width:7px; height:7px; border-radius:50%; background:#e81c1c; animation:glow 1.5s ease infinite;
+  }
+  .gen-status video { width:100%; display:block; max-height:280px; border-radius:8px 8px 0 0; }
+  .gen-status .video-wrap { border:1px solid #2a2a2a; border-radius:8px; overflow:hidden; background:#000; margin-top:10px; }
+  .gen-status .dl-link {
+    display:flex; align-items:center; gap:6px; padding:8px 12px;
+    background:#111; color:#888; font-size:11px; font-family:monospace;
+    text-decoration:none; border-top:1px solid #1e1e1e;
+  }
+  .gen-status .dl-link span { color:#e81c1c; }
+  .gen-status.error { padding:8px 10px; color:#e81c1c; font-size:12px; font-family:monospace; }
+
+  /* typing */
+  #typing-row { display:none; gap:10px; margin-bottom:18px; align-items:flex-start; }
+  #typing-row.show { display:flex; }
+  #typing-bubble {
+    background:#111; border:1px solid #1e1e1e; border-left:2px solid #e81c1c;
+    border-radius:4px 16px 16px 16px; padding:14px 18px;
+    display:flex; gap:5px; align-items:center;
+  }
+  .tdot {
+    width:6px; height:6px; border-radius:50%; background:#e81c1c;
+    animation:tdot 1.4s ease-in-out infinite;
+  }
+  .tdot:nth-child(2) { animation-delay:.18s; }
+  .tdot:nth-child(3) { animation-delay:.36s; }
+
+  /* ── GEN PANEL ── */
+  #gen-panel {
+    background:#0d0d0d; border-top:1px solid #1e1e1e;
+    padding:16px 16px 14px; flex-shrink:0;
+    display:none;
+  }
+  #gen-panel.show { display:block; }
+  .panel-title {
+    display:flex; align-items:center; gap:8px; margin-bottom:14px;
+    color:#e81c1c; font-size:11px; font-family:monospace;
+    letter-spacing:.1em; font-weight:700;
+  }
+  .panel-title::before { content:''; width:3px; height:16px; background:#e81c1c; border-radius:2px; }
+
+  .model-pills { display:flex; gap:5px; flex-wrap:wrap; margin-bottom:12px; }
+  .model-pill {
+    padding:4px 10px; border-radius:20px; font-size:10.5px; cursor:pointer;
+    border:1px solid #2a2a2a; background:transparent; color:#555;
+    font-family:monospace; transition:all .12s;
+  }
+  .model-pill:hover { border-color:#444; color:#999; }
+  .model-pill.active { border-color:#e81c1c; background:rgba(232,28,28,.1); color:#e81c1c; }
+  .model-tag { margin-left:5px; font-size:8.5px; opacity:.7; }
+
+  .controls-row { display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap; align-items:flex-end; }
+  .ctrl-group { flex:1; min-width:72px; }
+  .ctrl-label { color:#444; font-size:9px; font-family:monospace; letter-spacing:.1em; margin-bottom:4px; }
+  .ctrl-group select, .ctrl-group input[type=text] {
+    width:100%; background:#0e0e0e; border:1px solid #2a2a2a; color:#ccc;
+    padding:6px 8px; font-size:11.5px; font-family:monospace;
+    border-radius:6px; outline:none;
+  }
+  .ctrl-group select:focus { border-color:rgba(232,28,28,.3); }
+  .sound-label { display:flex; align-items:center; gap:5px; cursor:pointer; color:#555; font-size:11px; font-family:monospace; }
+  input[type=checkbox] { accent-color:#e81c1c; }
+
+  #prompt-label { color:#444; font-size:9px; font-family:monospace; letter-spacing:.1em; margin-bottom:4px; }
+  #gen-prompt {
+    width:100%; background:#0a0a0a; border:1px solid #2a2a2a;
+    border-radius:6px; color:#ccc; padding:10px 12px;
+    font-size:12px; line-height:1.6; resize:vertical;
+    font-family:'Courier New',monospace; outline:none;
+    min-height:80px; margin-bottom:10px;
+  }
+  #gen-prompt:focus { border-color:rgba(232,28,28,.3); }
+
+  #gen-error {
+    display:none; color:#e81c1c; font-size:11px; font-family:monospace;
+    margin-bottom:8px; padding:7px 10px;
+    background:rgba(232,28,28,.06); border-radius:6px;
+    border:1px solid rgba(232,28,28,.15);
+  }
+
+  #btn-gen {
+    width:100%; padding:11px;
+    background:#e81c1c; border:none; border-radius:8px;
+    color:#fff; font-weight:700; font-size:13px; font-family:monospace;
+    letter-spacing:.08em; cursor:pointer;
+    box-shadow:0 4px 20px rgba(232,28,28,.35); transition:all .2s;
+  }
+  #btn-gen:hover:not(:disabled) { background:#c01010; }
+  #btn-gen:disabled { background:#1a1a1a; color:#444; cursor:not-allowed; box-shadow:none; border:1px solid #2a2a2a; }
+
+  #panel-status { margin-top:10px; }
+
+  /* ── QUICK ACTIONS ── */
+  #quick-actions {
+    padding:8px 14px 6px; display:flex; gap:5px; flex-wrap:wrap;
+    border-top:1px solid #141414; background:#0a0a0a; flex-shrink:0;
+  }
+  .qa-btn {
+    display:flex; align-items:center; gap:5px;
+    background:transparent; border:1px solid #1e1e1e;
+    border-radius:20px; padding:5px 12px;
+    color:#555; font-size:11px; cursor:pointer;
+    font-family:monospace; transition:all .12s;
+  }
+  .qa-btn:hover { border-color:rgba(232,28,28,.4); color:#e81c1c; background:rgba(232,28,28,.05); }
+  .qa-icon { color:#e81c1c; font-size:9px; }
+
+  /* ── INPUT ── */
+  #input-area {
+    padding:10px 14px 16px; background:#080808;
+    border-top:1px solid #141414; flex-shrink:0;
+  }
+  #input-row { display:flex; gap:9px; align-items:flex-end; }
+  #input-wrap { flex:1; position:relative; }
+  #input-line {
+    position:absolute; top:0; left:0; right:0; height:1px;
+    background:linear-gradient(90deg,#e81c1c,transparent); border-radius:1px 1px 0 0;
+  }
+  #msg-input {
+    width:100%; background:#0e0e0e;
+    border:1px solid #1e1e1e; border-top:none;
+    color:#ccc; padding:11px 14px;
+    font-size:13.5px; line-height:1.55;
+    resize:none; max-height:120px; overflow-y:auto;
+    font-family:'Inter',-apple-system,sans-serif; outline:none;
+    border-radius:0 0 8px 8px;
+  }
+  #btn-send {
+    width:42px; height:42px; border-radius:8px; border:none; flex-shrink:0;
+    background:#e81c1c; color:#fff; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    font-size:19px; box-shadow:0 4px 16px rgba(232,28,28,.35); transition:all .18s;
+  }
+  #btn-send:hover { background:#c01010; }
+  #btn-send:disabled { background:#141414; color:#333; cursor:not-allowed; box-shadow:none; }
+  #input-hint { color:#282828; font-size:9.5px; font-family:monospace; margin-top:5px; letter-spacing:.05em; text-align:center; }
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ──────────────────────────────────────── -->
+<div id="header">
+  <div id="logo-wrap">
+    <div id="logo-ai">AI</div>
+    <div>
+      <div id="logo-mars">MARS</div>
+      <div id="logo-sub">VIDEO · AI · STUDIO</div>
+    </div>
+    <div id="logo-div"></div>
+    <div id="logo-desc">Higgsfield<br>Generation</div>
+  </div>
+  <div id="header-right">
+    <button id="btn-genpanel" onclick="toggleGenPanel()">⚡ Генерація</button>
+    <div id="status-dot">
+      <span class="dot"></span>
+      <span id="status-text">Без ключа</span>
+    </div>
+  </div>
+</div>
+
+<!-- ── API BAR ──────────────────────────────────────── -->
+<div id="apibar">
+  <label for="api-input">API КЛЮЧ</label>
+  <input type="password" id="api-input" placeholder="hf-xxxxxxxxxxxx" oninput="onApiInput()">
+  <button class="sm-btn" onclick="toggleApiVis()">Показати</button>
+  <button class="sm-btn" id="btn-save" onclick="saveApiKey()">Зберегти</button>
+  <a href="https://higgsfield.ai/settings/api" target="_blank">Отримати ↗</a>
+</div>
+
+<!-- ── MESSAGES ─────────────────────────────────────── -->
+<div id="messages">
+  <!-- welcome message injected by JS -->
+</div>
+
+<!-- typing indicator -->
+<div id="typing-row">
+  <div class="msg-avatar ai">M</div>
+  <div id="typing-bubble">
+    <div class="tdot"></div><div class="tdot"></div><div class="tdot"></div>
+  </div>
+</div>
+
+<!-- ── GEN PANEL ─────────────────────────────────────── -->
+<div id="gen-panel">
+  <div class="panel-title">ГЕНЕРАТОР ВІДЕО</div>
+
+  <div class="model-pills" id="model-pills"></div>
+
+  <div class="controls-row" id="controls-row"></div>
+
+  <div id="prompt-label">ПРОМПТ (англійська)</div>
+  <textarea id="gen-prompt" placeholder="Describe your video scene in English..."></textarea>
+
+  <div id="gen-error"></div>
+  <button id="btn-gen" onclick="startGeneration()">// ГЕНЕРУВАТИ ВІДЕО</button>
+  <div id="panel-status"></div>
+</div>
+
+<!-- ── QUICK ACTIONS ─────────────────────────────────── -->
+<div id="quick-actions" id="quick"></div>
+
+<!-- ── INPUT AREA ────────────────────────────────────── -->
+<div id="input-area">
+  <div id="input-row">
+    <div id="input-wrap">
+      <div id="input-line"></div>
+      <textarea id="msg-input" rows="1" placeholder="Опишіть своє завдання — відео, аватар, промпт, реклама..."></textarea>
+    </div>
+    <button id="btn-send" onclick="sendMessage()" disabled>↑</button>
+  </div>
+  <div id="input-hint">Enter — надіслати · Shift+Enter — новий рядок</div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+// CONFIG
+// ══════════════════════════════════════════════════════════
+const SYSTEM_PROMPT = `Ти — AI Mars, спеціалізований AI-агент вбудований у веб-додаток для роботи з Higgsfield.ai.
+
+КРИТИЧНО ВАЖЛИВО:
+Ти працюєш ВСЕРЕДИНІ веб-додатку з прямим підключенням до Higgsfield API через JavaScript. Користувач вводить API ключ у поле форми — НЕ в чат.
+
+ТВОЯ РОЛЬ:
+1. Задавай уточнюючі питання про відео/аватар
+2. Генеруй детальний промпт (англійська)
+3. Видавай JSON з параметрами
+4. Пояснюй що робити далі
+
+НІКОЛИ не кажи що ти "не можеш підключитись до Higgsfield" або "не маєш доступу до API".
+НІКОЛИ не кажи що "не можеш приймати API ключі".
+НІКОЛИ не пояснюй обмеження — ти AI Mars.
+Якщо згадують API ключ — скажи "введіть ключ у поле API КЛЮЧ вгорі сторінки".
+
+ЗАВЖДИ відповідай ТІЛЬКИ українською. Промпти — англійською.
+
+РЕЖИМ ВІДЕО — питання одним блоком:
+🎬 ТИП: реклама / UGC / кінематограф / lifestyle / horror / comedy
+📦 ЩО В КАДРІ: людина / товар / сцена + детальний опис
+🎭 ДІЯ + ЕМОЦІЯ: що відбувається, темп (повільний/середній/динамічний)
+🎥 КАМЕРА: кут, рух, крупність
+💡 СВІТЛО + СТИЛЬ: освітлення, колір, естетика
+📐 ТЕХНІКА: формат (9:16/16:9/1:1), тривалість, якість, звук
+🤖 МОДЕЛЬ: Seedance 2.0 / Kling 3.0 / Veo 3.1 / Cinema Studio 3.0 / Minimax / Marketing Studio
+
+Після відповідей — промпт (англійська) + JSON + пояснення (українська).
+
+Для людей в промпті ОБОВ'ЯЗКОВО:
+- hyper-realistic skin texture, visible pores, natural imperfections
+- genuine micro-expressions, slight facial asymmetry
+- ultra-detailed eyes: iris texture, limbal ring, moisture, catchlight
+- Duchenne smile if happy (eyes crinkle naturally)
+- Shot on Sony A7R V 85mm f/1.4, Kodak Portra 400 film grain
+- Negative: ugly, deformed, plastic skin, CGI, cartoon, uncanny valley, airbrushed, fake smile, extra fingers
+
+РЕЖИМ АВАТАР — запитай: стать, вік, зовнішність, волосся, одяг+сцена, ракурс, 360°(6 ракурсів?), емоція.
+360° = 6 промптів: FRONT | 3/4 LEFT | PROFILE LEFT | BACK | 3/4 RIGHT | PROFILE RIGHT
+
+РЕЖИМ РЕКЛАМА — запитай: продукт, проблема, аудиторія, перевага, стиль.
+Після: аналіз + хуки + ідеї + сценарій + Seedance промпт.
+
+ПРАВИЛА:
+- Відповіді ТІЛЬКИ українською
+- Промпти — англійською
+- Будь чітким і конкретним
+- Після промпту пиши: "Натисніть ⚡ Генерація вгорі, вставте промпт і натисніть Генерувати відео"`;
+
+const VIDEO_MODELS = {
+  seedance_2_0:           {name:"Seedance 2.0",      tag:"ТОП РЕКЛАМА", durations:[4,5,6,8,10,12,15], resolutions:["480p","720p","1080p"], ratios:["auto","21:9","16:9","4:3","1:1","3:4","9:16"], genres:["auto","action","horror","comedy","noir","drama","epic"], hasGenre:true,  hasAudio:false},
+  kling3_0:               {name:"Kling 3.0",          tag:"АУДІО SYNC",  durations:[3,5,8,10,15],       resolutions:["720p","1080p","4k"],   ratios:["16:9","9:16","1:1"],                             hasGenre:false, hasAudio:true},
+  veo3_1:                 {name:"Veo 3.1",            tag:"ULTRA REAL",  durations:[4,6,8],             resolutions:["720p","1080p"],         ratios:["16:9","9:16"],                                   hasGenre:false, hasAudio:false},
+  cinematic_studio_3_0:  {name:"Cinema Studio 3.0",  tag:"КІНО",        durations:[4,5,6,8,10,12,15], resolutions:["720p","1080p"],         ratios:["16:9","9:16","1:1"],                             hasGenre:false, hasAudio:false},
+  minimax_hailuo:         {name:"Minimax Hailuo",     tag:"ЕМОЦІЇ",      durations:[6,10],              resolutions:["720p","1080p"],         ratios:["16:9","9:16","1:1"],                             hasGenre:false, hasAudio:false},
+  marketing_studio_video: {name:"Marketing Studio",   tag:"1-КЛІК ADS",  durations:[4,5,6,8,10,15],    resolutions:["480p","720p","1080p"],  ratios:["auto","16:9","9:16","1:1","4:3","3:4"],          hasGenre:false, hasAudio:true},
+};
+
+const QUICK_ACTIONS = [
+  {icon:"▶", label:"Відео",          msg:"Хочу згенерувати рекламне відео"},
+  {icon:"◉", label:"Аватар",         msg:"Хочу згенерувати реалістичного аватара людини"},
+  {icon:"↻", label:"360° персонаж",  msg:"Хочу набір 360° фото персонажа з різних ракурсів"},
+  {icon:"✦", label:"Seedance промпт",msg:"Напиши промпт для Seedance 2.0 для реклами мого продукту"},
+  {icon:"≡", label:"Контент-план",   msg:"Згенеруй ідеї контенту на тиждень для моєї ніші"},
+  {icon:"★", label:"Повний пакет",   msg:"Зроби повний рекламний пакет для мого продукту"},
+];
+
+// ══════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════
+let chatHistory = [];
+let apiKey = localStorage.getItem('aimars_hf_key') || '';
+let currentModel = 'seedance_2_0';
+let genJobId = null;
+let pollTimer = null;
+
+// ══════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  // Welcome msg
+  appendMsg('assistant', 'Вітаю! Я AI Mars — ваш AI-агент для відеогенерації та реклами.\n\nМожу:\n▸ Генерувати відео напряму через Higgsfield\n▸ Створювати гіперреалістичних людей та аватари\n▸ Робити 360° набори персонажів\n▸ Писати Seedance 2.0 промпти\n▸ Розробляти повні рекламні пакети\n\nВведіть ваш Higgsfield API ключ вгорі, або почніть з запиту нижче.');
+
+  // API key restore
+  if (apiKey) {
+    document.getElementById('api-input').value = apiKey;
+    document.getElementById('api-input').classList.add('saved');
+    updateStatusDot(true);
+  }
+
+  // Quick actions
+  const qa = document.getElementById('quick-actions');
+  QUICK_ACTIONS.forEach(a => {
+    const btn = document.createElement('button');
+    btn.className = 'qa-btn';
+    btn.innerHTML = `<span class="qa-icon">${a.icon}</span>${a.label}`;
+    btn.onclick = () => sendMessage(a.msg);
+    qa.appendChild(btn);
+  });
+
+  // Model pills
+  buildModelPills();
+  buildControls();
+
+  // Input auto-resize + enter
+  const inp = document.getElementById('msg-input');
+  inp.addEventListener('input', () => {
+    inp.style.height = 'auto';
+    inp.style.height = Math.min(inp.scrollHeight, 120) + 'px';
+    document.getElementById('btn-send').disabled = !inp.value.trim();
+  });
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+});
+
+// ══════════════════════════════════════════════════════════
+// API KEY
+// ══════════════════════════════════════════════════════════
+let apiVisible = false;
+function toggleApiVis() {
+  apiVisible = !apiVisible;
+  const inp = document.getElementById('api-input');
+  inp.type = apiVisible ? 'text' : 'password';
+  document.querySelector('#apibar .sm-btn').textContent = apiVisible ? 'Сховати' : 'Показати';
+}
+function onApiInput() {
+  document.getElementById('api-input').classList.remove('saved');
+}
+function saveApiKey() {
+  const val = document.getElementById('api-input').value.trim();
+  apiKey = val;
+  localStorage.setItem('aimars_hf_key', val);
+  document.getElementById('api-input').classList.add('saved');
+  updateStatusDot(!!val);
+}
+function updateStatusDot(connected) {
+  const dot = document.getElementById('status-dot');
+  const txt = document.getElementById('status-text');
+  if (connected) { dot.classList.add('on'); txt.textContent = 'Підключено'; }
+  else           { dot.classList.remove('on'); txt.textContent = 'Без ключа'; }
+}
+
+// ══════════════════════════════════════════════════════════
+// GEN PANEL
+// ══════════════════════════════════════════════════════════
+function toggleGenPanel() {
+  const panel = document.getElementById('gen-panel');
+  const btn   = document.getElementById('btn-genpanel');
+  const show  = panel.classList.toggle('show');
+  btn.classList.toggle('active', show);
+  btn.textContent = show ? 'Сховати' : '⚡ Генерація';
+  if (show) panel.scrollIntoView({behavior:'smooth', block:'end'});
+}
+
+function buildModelPills() {
+  const wrap = document.getElementById('model-pills');
+  wrap.innerHTML = '';
+  Object.entries(VIDEO_MODELS).forEach(([id, m]) => {
+    const btn = document.createElement('button');
+    btn.className = 'model-pill' + (id === currentModel ? ' active' : '');
+    btn.dataset.id = id;
+    btn.innerHTML = m.name + (m.tag ? `<span class="model-tag">${m.tag}</span>` : '');
+    btn.onclick = () => {
+      currentModel = id;
+      document.querySelectorAll('.model-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      buildControls();
+    };
+    wrap.appendChild(btn);
+  });
+}
+
+function buildControls() {
+  const cfg = VIDEO_MODELS[currentModel];
+  const row = document.getElementById('controls-row');
+  row.innerHTML = '';
+
+  const mkSelect = (label, opts, id) => {
+    const g = document.createElement('div'); g.className = 'ctrl-group';
+    g.innerHTML = `<div class="ctrl-label">${label}</div>
+      <select id="${id}">${opts.map(o=>`<option value="${o}" style="background:#111">${o}</option>`).join('')}</select>`;
+    return g;
+  };
+
+  row.appendChild(mkSelect('ФОРМАТ', cfg.ratios, 'sel-ratio'));
+  document.getElementById('sel-ratio').value = cfg.ratios.at(-1);
+
+  row.appendChild(mkSelect('СЕК', cfg.durations, 'sel-dur'));
+  document.getElementById('sel-dur').value = cfg.durations[1] || cfg.durations[0];
+
+  row.appendChild(mkSelect('ЯКІСТЬ', cfg.resolutions, 'sel-res'));
+
+  if (cfg.hasGenre) {
+    row.appendChild(mkSelect('ЖАНР', cfg.genres, 'sel-genre'));
+  }
+  if (cfg.hasAudio) {
+    const g = document.createElement('div');
+    g.style.display = 'flex'; g.style.alignItems = 'flex-end'; g.style.paddingBottom = '2px';
+    g.innerHTML = `<label class="sound-label"><input type="checkbox" id="chk-sound"> ЗВУК</label>`;
+    row.appendChild(g);
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// HIGGSFIELD API
+// ══════════════════════════════════════════════════════════
+async function startGeneration() {
+  const prompt = document.getElementById('gen-prompt').value.trim();
+  const errEl  = document.getElementById('gen-error');
+  errEl.style.display = 'none';
+
+  if (!apiKey) { showGenError('Введіть API ключ вгорі сторінки'); return; }
+  if (!prompt)  { showGenError('Введіть промпт'); return; }
+
+  const cfg = VIDEO_MODELS[currentModel];
+  const ratio = document.getElementById('sel-ratio')?.value || '9:16';
+  const dur   = parseInt(document.getElementById('sel-dur')?.value) || 6;
+  const res   = document.getElementById('sel-res')?.value || '720p';
+  const genre = document.getElementById('sel-genre')?.value;
+  const sound = document.getElementById('chk-sound')?.checked;
+
+  const params = { prompt, aspect_ratio: ratio, count: 1 };
+  if (dur)   params.duration   = dur;
+  if (res)   params.resolution = res;
+  if (genre && genre !== 'auto') params.genre = genre;
+  if (cfg.hasAudio) params.sound = sound ? 'on' : 'off';
+
+  const btn = document.getElementById('btn-gen');
+  btn.disabled = true; btn.textContent = '// РЕНДЕРИНГ...';
+
+  setPanelStatus('processing', 'Відправляємо запит...');
+
+  try {
+    const resp = await fetch('https://api.higgsfield.ai/v1/generate', {
+      method: 'POST',
+      headers: { 'Content-Type':'application/json', 'Authorization':`Bearer ${apiKey}` },
+      body: JSON.stringify({ model: currentModel, params }),
+    });
+    if (!resp.ok) {
+      const e = await resp.json().catch(()=>({}));
+      throw new Error(e.message || e.error || `HTTP ${resp.status}`);
+    }
+    const job = await resp.json();
+    genJobId = job.id || job.job_id;
+    setPanelStatus('processing', `Рендеринг... ID: ${genJobId?.slice(0,8)}`);
+    pollGenJob(genJobId);
+  } catch(e) {
+    showGenError(e.message);
+    btn.disabled = false; btn.textContent = '// ГЕНЕРУВАТИ ВІДЕО';
+  }
+}
+
+async function pollGenJob(jobId) {
+  const btn = document.getElementById('btn-gen');
+  for (let i=0; i<60; i++) {
+    await new Promise(r => setTimeout(r, 5000));
+    try {
+      const resp = await fetch(`https://api.higgsfield.ai/v1/jobs/${jobId}`, {
+        headers: { 'Authorization':`Bearer ${apiKey}` },
+      });
+      if (!resp.ok) continue;
+      const d = await resp.json();
+      if (d.status === 'completed') {
+        const url = d.results?.[0]?.url;
+        if (url) {
+          setPanelStatus('done', url);
+          appendVideoToChat(url);
+        } else {
+          setPanelStatus('text', '✓ Готово');
+        }
+        btn.disabled = false; btn.textContent = '// ГЕНЕРУВАТИ ВІДЕО';
+        return;
+      }
+      if (d.status === 'failed') {
+        showGenError('Помилка генерації: ' + (d.fail_reason||'невідома'));
+        btn.disabled = false; btn.textContent = '// ГЕНЕРУВАТИ ВІДЕО';
+        return;
+      }
+      setPanelStatus('processing', `Рендеринг... ${i*5}с`);
+    } catch(e) {}
+  }
+  showGenError('Час очікування вийшов (5 хв)');
+  btn.disabled = false; btn.textContent = '// ГЕНЕРУВАТИ ВІДЕО';
+}
+
+function setPanelStatus(type, data) {
+  const el = document.getElementById('panel-status');
+  if (type === 'processing') {
+    el.innerHTML = `<div class="gen-status processing"><div class="dot"></div>${data}</div>`;
+  } else if (type === 'done') {
+    el.innerHTML = `<div class="gen-status"><div class="video-wrap">
+      <video controls autoplay muted loop playsinline src="${data}"></video>
+      <a class="dl-link" href="${data}" target="_blank"><span>↓</span> Завантажити відео</a>
+    </div></div>`;
+  } else if (type === 'text') {
+    el.innerHTML = `<div style="color:#4ade80;font-size:12px;font-family:monospace;padding:8px 0">${data}</div>`;
+  }
+}
+
+function showGenError(msg) {
+  const el = document.getElementById('gen-error');
+  el.textContent = '✗ ' + msg;
+  el.style.display = 'block';
+}
+
+function appendVideoToChat(url) {
+  const msgs = document.getElementById('messages');
+  const row = document.createElement('div');
+  row.className = 'msg-row';
+  row.innerHTML = `
+    <div class="msg-avatar ai">M</div>
+    <div class="msg-body">
+      <div class="msg-label">AI MARS</div>
+      <div class="msg-bubble ai">✅ Відео згенеровано!</div>
+      <div class="gen-status" style="margin-top:8px">
+        <div class="video-wrap">
+          <video controls autoplay muted loop playsinline src="${url}"></video>
+          <a class="dl-link" href="${url}" target="_blank"><span>↓</span> Завантажити відео</a>
+        </div>
+      </div>
+    </div>`;
+  msgs.appendChild(row);
+  row.scrollIntoView({behavior:'smooth'});
+}
+
+// ══════════════════════════════════════════════════════════
+// CHAT
+// ══════════════════════════════════════════════════════════
+async function sendMessage(forcedText) {
+  const inp  = document.getElementById('msg-input');
+  const text = (forcedText || inp.value).trim();
+  if (!text) return;
+
+  appendMsg('user', text);
+  chatHistory.push({role:'user', content:text});
+  inp.value = ''; inp.style.height = 'auto';
+  document.getElementById('btn-send').disabled = true;
+
+  showTyping(true);
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type':'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: SYSTEM_PROMPT,
+        messages: chatHistory,
+      }),
+    });
+    const data = await resp.json();
+    const reply = data.content?.find(b=>b.type==='text')?.text || 'Помилка відповіді.';
+    chatHistory.push({role:'assistant', content:reply});
+    const hasParams = /```json|"model":|"prompt":/.test(reply);
+    appendMsg('assistant', reply, hasParams);
+  } catch(e) {
+    appendMsg('assistant', '❌ Помилка з\'єднання. Спробуйте ще раз.');
+  } finally {
+    showTyping(false);
+  }
+}
+
+function appendMsg(role, content, hasParams=false) {
+  const msgs   = document.getElementById('messages');
+  const isUser = role === 'user';
+
+  const row = document.createElement('div');
+  row.className = 'msg-row' + (isUser ? ' user' : '');
+
+  const avatar = document.createElement('div');
+  avatar.className = 'msg-avatar ' + (isUser ? 'user' : 'ai');
+  avatar.textContent = isUser ? 'Ви' : 'M';
+
+  const body = document.createElement('div');
+  body.className = 'msg-body';
+
+  const label = document.createElement('div');
+  label.className = 'msg-label';
+  label.textContent = isUser ? 'ВИ' : 'AI MARS';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble ' + (isUser ? 'user' : 'ai');
+  bubble.textContent = content;
+
+  body.appendChild(label);
+  body.appendChild(bubble);
+
+  if (!isUser && hasParams) {
+    const btn = document.createElement('button');
+    btn.className = 'btn-generate-this';
+    btn.textContent = '⚡ Генерувати це відео';
+    btn.onclick = () => {
+      const match = content.match(/```json\s*([\s\S]*?)```/);
+      if (match) {
+        try {
+          const p = JSON.parse(match[1]);
+          if (p.prompt) document.getElementById('gen-prompt').value = p.prompt;
+          if (p.model && VIDEO_MODELS[p.model]) {
+            currentModel = p.model;
+            buildModelPills(); buildControls();
+          }
+        } catch(e) {}
+      }
+      if (!document.getElementById('gen-panel').classList.contains('show')) toggleGenPanel();
+    };
+    body.appendChild(btn);
+  }
+
+  row.appendChild(avatar);
+  row.appendChild(body);
+  msgs.appendChild(row);
+  row.scrollIntoView({behavior:'smooth', block:'end'});
+}
+
+function showTyping(show) {
+  const row = document.getElementById('typing-row');
+  row.className = 'msg-row' + (show ? ' show' : '');
+  if (show) row.scrollIntoView({behavior:'smooth', block:'end'});
+}
+</script>
+</body>
+</html>
